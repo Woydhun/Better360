@@ -1,0 +1,41 @@
+namespace X360.STFS
+{
+	public enum PackageType : uint
+	{
+		None = 0u,
+		SavedGame = 1u,
+		MarketPlace = 2u,
+		Publisher = 3u,
+		IPTV_DVR = 4093u,
+		Xbox360Title = 4096u,
+		IPTV_PauseBuffer = 8192u,
+		XNACommunity = 12288u,
+		HDDInstalledGame = 16384u,
+		OriginalXboxGame = 20480u,
+		SocialTitle = 24576u,
+		GamesOnDemand = 28672u,
+		SystemPacks = 32768u,
+		AvatarItem = 36864u,
+		Profile = 65536u,
+		GamerPicture = 131072u,
+		ThematicSkin = 196608u,
+		Cache = 262144u,
+		StorageDownload = 327680u,
+		XboxSavedGame = 393216u,
+		XboxDownload = 458752u,
+		GameDemo = 524288u,
+		Video = 589824u,
+		GameTitle = 655360u,
+		Installer = 720896u,
+		GameTrailer = 786432u,
+		Arcade = 851968u,
+		XNA = 917504u,
+		LicenseStore = 983040u,
+		Movie = 1048576u,
+		TV = 2097152u,
+		MusicVideo = 3145728u,
+		GameVideo = 4194304u,
+		PodcastVideo = 5242880u,
+		ViralVideo = 6291456u
+	}
+}
