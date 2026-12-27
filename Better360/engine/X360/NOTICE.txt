@@ -1,0 +1,2 @@
+X360 library, by DJ Shepherd. Licensed under the GNU General Public License, version 3 (http://www.gnu.org/licenses/gpl-3.0.html).
+Recovered from the compiled library and changed on 2026-12-27: bug fixes in FATX, profile and temporary file handling, usage reporting removed.

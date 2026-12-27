@@ -1,0 +1,12 @@
+Better360/*.exe
+AvatarGallery/*.exe
+avatar/
+image-cache/
+profile-backups/
+test-output-*/
+xuid.txt
+settings.txt
+*.ini
+*.bin
+*.bak
+error.log
