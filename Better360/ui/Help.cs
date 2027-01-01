@@ -212,6 +212,32 @@ Smaller files | Leave it on. Turn it off only if a picture looks bad.
 # Good to know
 You can drag pictures straight onto the boxes. They get the right size by themselves.";
 
+            if (p == Shell.Theme) return @"This page makes your own theme for Aurora, the menu for modified Xboxes. You choose the colours, a background and sounds, and Better360 does the rest. You need no other program.
+# How to do it
+1. Take from my Xbox | Shows the skins on your Xbox. Choose one you like: your theme is made from it. Your Xbox must be on and show Aurora.
+2. Choose your colours | Click One colour for everything for a quick new look, or click single colours to change them one by one.
+3. Choose picture | Puts your own picture behind the menu. You can skip this.
+4. Choose sounds | Puts your own music and sounds into the menu. You can skip this.
+5. Send to my Xbox | Gives your theme its name and copies it to your Xbox.
+Then, on your Xbox | Press B in Aurora, choose Skin, then Change, and pick your theme. Restart Aurora.
+# The buttons
+Open from this PC | Use it if you already have a skin, an .xzp file.
+Text, Box, Line, Fade | What the colour is mostly used for. Text 1 is the text colour used most.
+When Aurora starts | Plays once while Aurora loads.
+Music in the menu | Plays again and again while you are in the menu.
+Moving in the menu, Pressing A | Short sounds of the buttons.
+Play, Choose, No sound | Listen to a sound, use your own sound file, or take the sound away.
+Undo all colours | Brings back the colours of the skin you started from.
+Also change icons and pictures | Leave it on, so the icons match your colours. Turn it off if a picture looks wrong.
+Save on this PC | Makes an .xzp file, to keep it or to share it with others.
+# Good to know
+The picture in step 3 is drawn from the files of the skin you opened. Choose another screen in the list above it, or click the picture to make it bigger. Games and other contents are examples or empty, because only your Xbox knows them.
+The skin you started from is never changed. Always give your theme its own name.
+If Aurora shows a black screen, open Files on my Xbox, go to /Game/Skins and delete your theme. If that does not work, use FTP or a USB stick to put the old skin back.
+Music makes a theme bigger. If Aurora becomes slow or does not start, make the theme again without music.
+This page changes colours, pictures and sounds. It does not move buttons or change animations.
+To change single icons, save your theme and open it on the page Skins (XZP).";
+
             if (p == Shell.Xzp) return @"This page opens XZP files. They hold the pictures and layouts of an Xbox menu, called a skin. Only people who make or change skins need it.
 # How to do it
 1. Open | Choose the .xzp file. Click a picture in the list to see it.

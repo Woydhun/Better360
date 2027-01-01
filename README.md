@@ -73,9 +73,21 @@ flowchart LR
 | change what is inside a save or DLC file | **Save and DLC editor** |
 | change a gamertag, pass code or achievements | **Gamer profiles** |
 | have nice covers in the Aurora menu | **Game covers (Aurora)** |
-| open or make a menu skin | **Skins (XZP)** |
+| make your own Aurora theme | **Make a theme** |
+| open or change a menu skin | **Skins (XZP)** |
 | copy something to or from my Xbox | **Files on my Xbox** |
 | open an Xbox hard drive or USB stick on my PC | **Xbox drive on this PC** |
+
+## Make your own Aurora theme
+
+**Make a theme** lets anyone restyle the Aurora menu: pick your colours, a background and your own sounds. It reads a skin you already have, so nothing important can be missing, and it needs no other program. You can see every screen of your theme before you send it.
+
+<div align="center">
+  <img src="assets/make-a-theme.png" alt="The Make a theme page, with colours, a live preview and sounds" width="860">
+</div>
+
+> [!NOTE]
+> The menu sounds, and how a theme looks once it is on the console, have **not been tested on a real Xbox 360 yet**. Keep your current skin as a backup, and tell me how it goes.
 
 ## A closer look
 

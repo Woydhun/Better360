@@ -79,6 +79,7 @@ namespace Better360
         public static readonly DiscPage Discs = new DiscPage();
         public static readonly UpdatesPage Updates = new UpdatesPage();
         public static readonly AuroraPage Aurora = new AuroraPage();
+        public static readonly ThemePage Theme = new ThemePage();
         public static readonly XzpPage Xzp = new XzpPage();
         public static readonly ConsolePage Console = new ConsolePage();
         public static readonly DrivePage Drives = new DrivePage();
@@ -118,7 +119,7 @@ namespace Better360
             Add(menu, null, Home);
             Add(menu, "Games", God, Discs, Updates);
             Add(menu, "Saves, DLC and avatars", Library, Gallery, Package, Profile);
-            Add(menu, "Look of the menu", Aurora, Xzp);
+            Add(menu, "Look of the menu", Aurora, Theme, Xzp);
             Add(menu, "My Xbox", Console, Drives);
             Add(menu, "More", Extras, Settings);
 
@@ -364,7 +365,7 @@ namespace Better360
             new object[] { Shell.Profile, "Unlock achievements and add games to a profile", "unlock gamerscore gpd" }, new object[] { Shell.Profile, "Back up a profile", "copy" }, new object[] { Shell.God, "Play an ISO from the hard drive or USB (make a GOD game)", "convert games on demand disc install" }, new object[] { Shell.Discs, "Turn a GOD game back into an ISO", "convert games on demand" },
             new object[] { Shell.Discs, "Unpack an ISO into a folder", "extract xex" }, new object[] { Shell.Discs, "Make an ISO from a folder", "create pack xex" }, new object[] { Shell.Discs, "Check an ISO or burn it to DVD", "abgx360 stealth verify imgburn" },
             new object[] { Shell.Updates, "Update a game", "title update tu xboxunity media id patch" }, new object[] { Shell.Updates, "Find out the IDs and region of a game", "title id media id xex info" }, new object[] { Shell.Aurora, "Change game covers and pictures in Aurora", "asset art icon banner background screenshot fsd" },
-            new object[] { Shell.Xzp, "Open or make a skin (XZP)", "xuiz xur theme" }, new object[] { Shell.Console, "See and copy the files on my Xbox", "ftp delete rename" }, new object[] { Shell.Console, "Show the drives of my Xbox in Windows", "samba smb network map" },
+            new object[] { Shell.Theme, "Make my own Aurora theme", "skin colour color background xzp xur xui xuitool" }, new object[] { Shell.Xzp, "Open or make a skin (XZP)", "xuiz xur theme" }, new object[] { Shell.Console, "See and copy the files on my Xbox", "ftp delete rename" }, new object[] { Shell.Console, "Show the drives of my Xbox in Windows", "samba smb network map" },
             new object[] { Shell.Drives, "Open an Xbox hard drive or USB stick on this PC", "fatx memory unit backup restore" }, new object[] { Shell.Extras, "Look into a GPD file", "achievement settings" }, new object[] { Shell.Extras, "Play songs from my Xbox on this PC", "extract music wma" }, new object[] { Shell.Settings, "Enter the IP address of my Xbox", "ftp password kv key vault xuid connect settings" } }; } }
 
         protected override UIElement Build()

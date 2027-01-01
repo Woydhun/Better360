@@ -32,11 +32,12 @@ static class Test
                 case "Live": Packages(dir, 2); break;
                 case "Pirs": Packages(dir, 3); break;
                 case "Discs": Discs(dir); break;
-                case "Other": Licenses(dir); Accounts(dir); Textures(dir); Archives(dir); Parsers(dir); Names(dir); Gallery(dir); break;
+                case "Other": Licenses(dir); Accounts(dir); Textures(dir); Archives(dir); Themes(); SkinSounds(); Parsers(dir); Names(dir); Gallery(dir); break;
                 case "Net": Net(dir); break;
                 case "Profile": Profile(dir); break;
                 case "Drive": Drive(dir); break;
                 case "Online": OnlineServices(dir); break;
+                case "Skin": RealSkins(args[1], args[2]); break;
                 case "Real": Real(args[1], dir); break;
                 default: throw new ArgumentException("No group " + args[0]);
             }
@@ -260,6 +261,147 @@ static class Test
             File.WriteAllBytes(f, x.Save());
             Xzp y = Xzp.Load(f);
             Check(y.Version == version && y.Entries.Count == 2 && y.Entries[0].Name == @"skin\main.xur" && y.Entries[0].Data.SequenceEqual(x.Entries[0].Data), "archive version " + version);
+        }
+    }
+
+    // A small layout file with every way a colour can be stored: text, a figure with line and fade, and an animation.
+    static byte[] Layout(uint text, uint line, uint stop, uint moving)
+    {
+        string[] words = { "XuiCanvas", "XuiText", "label", "XuiFigure", "box", "start" };
+        var s = new List<byte>(); var d = new List<byte>();
+        Action<List<byte>, uint, int> put = (to, v, n) => { while (n-- > 0) to.Add((byte)(v >> n * 8)); };
+        foreach (string w in words) { put(s, (uint)w.Length, 2); s.AddRange(Encoding.BigEndianUnicode.GetBytes(w)); }
+        put(d, 1, 2); put(d, 6, 1); put(d, 2, 4);                                      // canvas, two children and an animation
+        put(d, 2, 2); put(d, 1, 1); put(d, 2, 2); put(d, 1, 1); put(d, 1, 1); put(d, 3, 2); put(d, 1, 1); put(d, 2, 1); put(d, text, 4);
+        put(d, 4, 2); put(d, 1, 1); put(d, 3, 2); put(d, 1, 1); put(d, 1, 1); put(d, 5, 2); put(d, 1 << 3 | 1, 1); put(d, 3, 1);
+        put(d, 2, 2); put(d, 1 << 3 | 1, 1); put(d, 3, 1); put(d, 0x3F800000, 4); put(d, line, 4);      // line
+        put(d, 1, 2); put(d, 1, 1); put(d, 8, 1);                                      // fill with a fade of two colours
+        put(d, 4, 2); put(d, 1 << 3 | 1, 1); put(d, 12, 1); put(d, 2, 1); put(d, stop, 4); put(d, stop, 4); put(d, 2, 1); put(d, 0, 4); put(d, 0x3F800000, 4);
+        put(d, 1, 4); put(d, 6, 2); put(d, 7, 4); put(d, 0, 1); put(d, 0, 2);            // one named frame
+        put(d, 1, 4); put(d, 5, 2); put(d, 1, 4); put(d, 2, 1); put(d, 0, 1); put(d, 1, 1); put(d, 1, 1); put(d, 1, 4); put(d, 0, 4); put(d, 50, 4); put(d, moving, 4);   // box: fill colour
+        var f = new List<byte>(Encoding.ASCII.GetBytes("XUIB"));
+        put(f, 5, 4); put(f, 0, 4); put(f, 12, 2); put(f, (uint)(44 + s.Count + d.Count), 4); put(f, 2, 2);
+        f.AddRange(Encoding.ASCII.GetBytes("STRN")); put(f, 44, 4); put(f, (uint)s.Count, 4);
+        f.AddRange(Encoding.ASCII.GetBytes("DATA")); put(f, (uint)(44 + s.Count), 4); put(f, (uint)d.Count, 4);
+        return f.Concat(s).Concat(d).ToArray();
+    }
+
+    static byte[] Png(uint left, uint right)
+    {
+        using (var b = new Bitmap(8, 4)) { for (int x = 0; x < 8; x++) for (int y = 0; y < 4; y++) b.SetPixel(x, y, Color.FromArgb((int)(x < 4 ? left : right))); var m = new MemoryStream(); b.Save(m, System.Drawing.Imaging.ImageFormat.Png); return m.ToArray(); }
+    }
+
+    static void Themes()
+    {
+        byte[] old = Layout(0xFFCDD6F4, 0xEB89B4FA, 0x40112233, 0xFF89B4FA);
+        Check(string.Join(" ", Xur.Colours(old).Select(c => c.Kind + c.Argb.ToString("X8"))) == "TFFCDD6F4 KEB89B4FA P40112233 P40112233 LFF89B4FA", "colours of a layout file");
+        Xur.Node top = new Xur(old).Root;
+        Check(top.Children.Count == 2 && (uint)top.Children[0].Props["XuiText.1"] == 0xFFCDD6F4 && (float)((Dictionary<string, object>)top.Children[1].Props["XuiFigure.0"])["XuiFigureStroke.0"] == 1f, "settings of the elements");
+        Check(top.Lines.Single().Target == top.Children[1] && top.Lines[0].Paths[0].SequenceEqual(new[] { "XuiFigure.1", "XuiFigureFill.1" }) && (uint)top.Lines[0].Keys.Single().Value[0] == 0xFF89B4FA, "animation of an element");
+        for (int n = 0; n < old.Length; n++) Throws(() => Xur.Colours(old.Take(n).ToArray()), "layout file cut at " + n);
+        for (int n = 0; n < old.Length; n++) { var bad = (byte[])old.Clone(); bad[n] ^= 0xFF; try { Xur.Colours(bad); } catch (InvalidDataException) { } }       // must not hang or crash
+        checks++;
+
+        var x = new Xzp();
+        x.Entries.Add(new Xzp.Entry { Name = "a.xur", Data = old });
+        x.Entries.Add(new Xzp.Entry { Name = "broken.xur", Data = new byte[50] });
+        x.Entries.Add(new Xzp.Entry { Name = @"Images\icon.png", Data = Png(0x8089B4FA, 0xFF00FF00) });
+        x.Entries.Add(new Xzp.Entry { Name = @"Images\background.png", Data = Png(0xFF000000, 0xFF000000) });
+        x.Entries.Add(new Xzp.Entry { Name = "skin.meta", Data = Encoding.UTF8.GetBytes("{ \"skinname\": \"Old\", \"author\": \"A\" }") });
+        byte[] before = x.Save();
+        var s = new Skin(x);
+        Check(s.Unread == 1 && s.Name == "Old" && s.Colours.Count == 3 && s.Colours.Single(c => c.Was == 0x89B4FA).Count == 2, "skin is read");
+        s.Colours.Single(c => c.Was == 0x89B4FA).Now = 0xD20F39;
+        s.NewBackground = Png(0xFF0000FF, 0xFF0000FF);
+        Xzp made = s.Make("New", true, null);
+        Check(made.Entries[0].Data.SequenceEqual(Layout(0xFFCDD6F4, 0xEBD20F39, 0x40112233, 0xFFD20F39)), "only the chosen colour changes");
+        Check(made.Entries[1].Data.SequenceEqual(x.Entries[1].Data), "an unreadable layout file stays as it was");
+        using (var b = new Bitmap(new MemoryStream(made.Entries[2].Data))) Check((uint)b.GetPixel(0, 0).ToArgb() == 0x80D20F39 && (uint)b.GetPixel(7, 0).ToArgb() == 0xFF00FF00, "icon colours");
+        using (var b = new Bitmap(new MemoryStream(made.Entries[3].Data))) Check(b.Width == 8 && b.Height == 4 && (uint)b.GetPixel(3, 2).ToArgb() == 0xFF0000FF, "background");
+        Check(Encoding.UTF8.GetString(made.Entries[4].Data) == "{ \"skinname\": \"New\", \"author\": \"A\" }", "theme name");
+        Check(x.Save().SequenceEqual(before), "the first skin is not changed");
+        Check(s.Make("Old", false, null).Entries[2].Data.SequenceEqual(x.Entries[2].Data), "icons can stay");
+        s.OneColour(0x00AA00);
+        Check(s.Colours.Single(c => c.Was == 0x89B4FA).Now == 0x00AA00 && !s.Colours.Single(c => c.Was == 0xCDD6F4).Changed, "one colour for everything");
+    }
+
+    // Sounds are put into layout files of the same shape as the ones of Aurora, with and without the table of totals.
+    static void SkinSounds()
+    {
+        foreach (bool totals in new[] { false, true })
+        {
+            var x = new Xzp();
+            x.Entries.Add(new Xzp.Entry { Name = "Aurora_Loading.xur", Data = Screen("XuiScene", totals) });
+            x.Entries.Add(new Xzp.Entry { Name = "Aurora_Main.xur", Data = Screen("XuiScene", totals) });
+            x.Entries.Add(new Xzp.Entry { Name = "Aurora_Skin.xur", Data = Screen("XuiVisual", totals) });
+            var s = new Skin(x);
+            Check(s.Sounds.Count == 4 && s.Sounds.All(a => a.CanAdd && a.Files.Count == 0), "a skin without sounds");
+            Check(s.Make("", true, null).Save().SequenceEqual(x.Save()), "nothing chosen, nothing changed");
+            for (int i = 0; i < 4; i++) s.Sounds[i].New = new[] { (byte)i };
+            Xzp made = s.Make("", true, null);
+            Func<string, string> heard = n => string.Join(" ", new Xur(made.Entries.Single(e => e.Name == n).Data).Sounds.Select(a => a.Role + "=" + a.File));
+            Check(heard("Aurora_Loading.xur") == @"=Sounds\Better360_start.wav" && heard("Aurora_Main.xur") == @"music=Sounds\Better360_music.wav", "start and music");
+            Check(heard("Aurora_Skin.xur") == @"move=Sounds\Better360_move.wav press=Sounds\Better360_press.wav", "buttons");
+            byte[] button = made.Entries[2].Data;
+            Check(Be.U32(button, 14) == button.Length && (!totals || Enumerable.Range(0, 10).Select(i => Be.U32(button, 20 + i * 4)).SequenceEqual(new uint[] { 4, 7, 3, 5, 1, 1, 5, 1, 2, 2 })), "totals in the head");
+            Check(made.Entries.Count == 7 && made.Entries[6].Data[0] == 3, "sound files");
+
+            // What was made is a normal skin again: its sounds can be changed and taken away.
+            var again = new Skin(made);
+            Check(again.Sounds.Count == 4 && again.Sounds.All(a => a.Files.Count == 1), "sounds are found again");
+            again.Sounds[1].Silent = true; again.Sounds[2].New = new byte[] { 9 };
+            Xzp other = again.Make("", true, null);
+            Check(other.Entries.Count == 6 && other.Entries.Single(e => e.Name.Contains("_move")).Data[0] == 9 && !new Skin(other).Sounds[1].Files.Any() && new Skin(other).Sounds[3].Files.Count == 1, "sounds are replaced and removed");
+        }
+        // One second of a tone becomes a plain WAV file, and a long sound is cut.
+        var wav = new MemoryStream(); var w = new BinaryWriter(wav);
+        w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + 44100 * 2); w.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(44100); w.Write(88200); w.Write((short)2); w.Write((short)16); w.Write(Encoding.ASCII.GetBytes("data")); w.Write(44100 * 2);
+        for (int i = 0; i < 44100; i++) w.Write((short)(8000 * Math.Sin(i * 0.06)));
+        string file = Path.Combine(Path.GetTempPath(), "better360-test-" + Process.GetCurrentProcess().Id + ".wav");
+        File.WriteAllBytes(file, wav.ToArray());
+        try
+        {
+            bool cut;
+            byte[] all = Audio.ToWav(file, 5, out cut);
+            Check(!cut && Encoding.ASCII.GetString(all, 0, 4) == "RIFF" && BitConverter.ToInt16(all, 20) == 1 && Math.Abs(BitConverter.ToInt32(all, 40) / (double)BitConverter.ToInt32(all, 28) - 1) < 0.05, "sound is read");
+            byte[] half = Audio.ToWav(file, 0.5, out cut);
+            Check(cut && Math.Abs(BitConverter.ToInt32(half, 40) / (double)BitConverter.ToInt32(half, 28) - 0.5) < 0.01 && Math.Abs((int)BitConverter.ToInt16(half, half.Length - 2)) < 5, "long sound is cut and fades out");
+            File.WriteAllText(file, "this is not a sound");
+            Throws(() => Audio.ToWav(file, 5, out cut), "no sound");
+        }
+        finally { File.Delete(file); }
+    }
+
+    // A canvas with one scene or button, which has the frames of a button and one text inside.
+    static byte[] Screen(string kind, bool totals)
+    {
+        string[] words = { "XuiCanvas", kind, "name", "XuiText", "label", "Focus", "Press" };
+        var s = new List<byte>(); var d = new List<byte>(); var f = new List<byte>(Encoding.ASCII.GetBytes("XUIB"));
+        Action<List<byte>, uint, int> put = (to, v, n) => { while (n-- > 0) to.Add((byte)(v >> n * 8)); };
+        foreach (string w in words) { put(s, (uint)w.Length, 2); s.AddRange(Encoding.BigEndianUnicode.GetBytes(w)); }
+        put(d, 1, 2); put(d, 2, 1); put(d, 1, 4);
+        put(d, 2, 2); put(d, 7, 1); put(d, 1, 2); put(d, 4, 1); put(d, 1, 4); put(d, 3, 2); for (int i = kind == "XuiScene" ? 2 : 1; i > 0; i--) put(d, 0, 1);
+        put(d, 1, 4); put(d, 4, 2); put(d, 1, 1); put(d, 4, 2); put(d, 4, 1); put(d, 1, 4); put(d, 5, 2); put(d, 2 << 3 | 1, 1); put(d, 7, 1); put(d, 5, 2); put(d, 0xFFCDD6F4, 4); put(d, 0x800F0F0F, 4);
+        put(d, 2, 4); put(d, 6, 2); put(d, 6, 4); put(d, 0, 1); put(d, 0, 2); put(d, 7, 2); put(d, 30, 4); put(d, 0, 1); put(d, 0, 2); put(d, 0, 4);
+        int head = totals ? 60 : 20;
+        put(f, 5, 4); put(f, totals ? 1u : 0u, 4); put(f, 12, 2); put(f, (uint)(head + 24 + s.Count + d.Count), 4); put(f, 2, 2);
+        if (totals) foreach (uint n in new uint[] { 3, 5, 2, 0, 0, 0, 0, 0, 2, 2 }) put(f, n, 4);
+        f.AddRange(Encoding.ASCII.GetBytes("STRN")); put(f, (uint)head + 24, 4); put(f, (uint)s.Count, 4);
+        f.AddRange(Encoding.ASCII.GetBytes("DATA")); put(f, (uint)(head + 24 + s.Count), 4); put(f, (uint)d.Count, 4);
+        return f.Concat(s).Concat(d).ToArray();
+    }
+
+    // Two skins that differ only in colours: recolouring the layouts of the first must give exactly the second.
+    static void RealSkins(string first, string second)
+    {
+        Xzp a = Xzp.Load(first), b = Xzp.Load(second);
+        Check(new Skin(a).Unread == 0, "all layout files are read");
+        foreach (Xzp.Entry e in a.Entries.Where(e => e.Kind == "XUR"))
+        {
+            List<Xur.Spot> here = Xur.Colours(e.Data), there = Xur.Colours(b.Entries.Single(o => o.Name == e.Name).Data);
+            var copy = (byte[])e.Data.Clone();
+            for (int i = 0; i < here.Count; i++) { Check(here[i].At == there[i].At && here[i].Kind == there[i].Kind, e.Name); Be.Put32(copy, here[i].At, there[i].Argb); }
+            Check(copy.SequenceEqual(b.Entries.Single(o => o.Name == e.Name).Data), e.Name + " is exact");
         }
     }
 
